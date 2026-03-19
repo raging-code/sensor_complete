@@ -1,0 +1,129 @@
+HTTP API ENDPOINTS
+==================
+
+GET /
+-----
+Description: Serve web interface
+Response: HTML page
+
+GET /history
+------------
+Description: Get recent sensor readings
+Response: JSON array of last 100 readings
+Example: 
+[
+  {
+    "timestamp": "14:23:45",
+    "do": 7.82,
+    "temp": 25.3,
+    "ph": 7.2,
+    "tds": 350,
+    "turbidity": 12,
+    "ammonium": 0.15,
+    "weight": 1250.5,
+    "water_level_cm": 45.2,
+    "relay1_state": 1,
+    "relay2_state": 1,
+    "relay3_state": 1
+  }
+]
+
+GET /calibration
+----------------
+Description: Get latest calibration values
+Response: JSON object with all calibration data
+
+GET /calibration/history
+------------------------
+Description: Get calibration history
+Response: JSON array of last 50 calibrations
+
+GET /relay/history
+------------------
+Description: Get relay state change history
+Response: JSON array of last 50 relay events
+
+POST /relay/control
+-------------------
+Description: Control relay state
+Request Body: 
+{
+  "action": "control",
+  "relay": 1,
+  "state": 0  // 0 = ON, 1 = OFF
+}
+Response: {"status": "relay_control_sent", "relay": 1, "state": 0}
+
+POST /calibrate/do
+------------------
+Description: Start/stop DO calibration
+Request Body: {"action": "start"} or {"action": "stop"}
+
+POST /calibrate/ph
+------------------
+Description: Start/stop pH calibration
+Request Body: {"action": "start", "type": "two_point"} or {"action": "stop"}
+
+POST /calibrate/tds
+-------------------
+Description: Start/stop TDS calibration
+Request Body: {"action": "start", "type": "single"} or {"action": "stop"}
+
+POST /calibrate/turbidity
+-------------------------
+Description: Start/stop turbidity calibration
+Request Body: {"action": "start"} or {"action": "stop"}
+
+POST /calibrate/weight
+----------------------
+Description: Weight calibration actions
+Request Body: {"action": "tare"} or {"action": "adjust_cal_factor", "adjustment": "+10"}
+
+POST /calibrate/water_level
+---------------------------
+Description: Water level calibration
+Request Body: {"action": "set_container_height", "height": 100}
+
+WEBSOCKET PROTOCOL
+==================
+
+ESP32 → Server (Port 8765):
+---------------------------
+Sensor Data: 
+  "DO:7.82,ADC:2048,TEMP:25.3,COMPENSATED:7.65,PH:7.2,PH_ADC:1024,..."
+
+Relay Status:
+  "RELAY1:1" or "RELAY1:0"
+
+Calibration Messages:
+  "CALIBRATION_COMPLETE"
+  "PH_CAL_READY_401"
+  "TURBIDITY_CAL_COMPLETE"
+
+Server → Web Client (Port 8766):
+-------------------------------
+Sensor Data:
+{
+  "type": "sensor_data",
+  "do": 7.82,
+  "relay1_state": 1,
+  "relay2_state": 1,
+  "relay3_state": 1,
+  "timestamp": "14:23:45"
+}
+
+Relay Update:
+{
+  "type": "relay_update",
+  "relay": 1,
+  "state": 0
+}
+
+Web Client → Server:
+-------------------
+Relay Control:
+{
+  "type": "control_relay",
+  "relay": 1,
+  "state": 0
+}
